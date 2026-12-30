@@ -52,14 +52,25 @@ jobs:
             cp assets/logo.png app/src/main/res/drawable/ic_colorcc_logo.png
           fi
           ls -la app/src/main/res/drawable
+          missing=0
+          for f in ic_colorcc_logo.png img_album_night.jpg img_album_ocean.jpg img_wallpaper_aurora.jpg img_wallpaper_ember.jpg; do
+            if [ ! -f "app/src/main/res/drawable/$f" ]; then
+              echo "MISSING DRAWABLE: app/src/main/res/drawable/$f"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "One or more image drawables are missing from the repository. Re-sync app/src/main/res/drawable/ to GitHub."
+            exit 1
+          fi
 
       - name: Build Debug APK
         run: |
           if [ -f gradlew ]; then
             chmod +x gradlew
-            ./gradlew :app:assembleDebug --stacktrace
+            ./gradlew :app:assembleDebug --console=plain
           else
-            gradle :app:assembleDebug --stacktrace
+            gradle :app:assembleDebug --console=plain
           fi
 
       - name: Upload APK artifact
