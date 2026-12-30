@@ -1,0 +1,6 @@
+{
+  "name": "ColorCC",
+  "description": "ColorOS-style glass control centre with live blur, spring motion, media player, and full layout & look editor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
