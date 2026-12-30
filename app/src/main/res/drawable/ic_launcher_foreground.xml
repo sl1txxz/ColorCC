@@ -1,8 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/ic_colorcc_logo"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Top-left Wi-Fi glass pill -->
+    <path
+        android:pathData="M34,27 L52,27 A9,9 0 0,1 61,36 L61,36 A9,9 0 0,1 52,45 L34,45 A9,9 0 0,1 25,36 L25,36 A9,9 0 0,1 34,27 Z"
+        android:fillColor="#40FFFFFF"
+        android:strokeWidth="1"
+        android:strokeColor="#66FFFFFF" />
+
+    <!-- White Wi-Fi circle badge -->
+    <path
+        android:pathData="M34,29 A7,7 0 1,1 33.99,29 Z"
+        android:fillColor="#FFF8FAFC" />
+
+    <!-- Wi-Fi icon arcs inside badge -->
+    <path
+        android:pathData="M30.5,35.2 A4.8,4.8 0 0,1 37.5,35.2"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF2B7FFF"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M32,37 A2.8,2.8 0 0,1 36,37"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF2B7FFF"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M34,38.4 A0.9,0.9 0 1,1 33.99,38.4 Z"
+        android:fillColor="#FF2B7FFF" />
+
+    <!-- Wi-Fi label bars -->
+    <path
+        android:pathData="M45.5,33.5 L55.5,33.5"
+        android:strokeColor="#E6FFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M45.5,38 L52,38"
+        android:strokeColor="#80FFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round" />
+
+    <!-- Bottom-left ColorCC rainbow control ring -->
+    <path android:pathData="M42.5,50 A16,16 0 1,1 42.49,50 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="28"
+                android:startY="52"
+                android:endX="56"
+                android:endY="78">
+                <item android:color="#FF4DE082" android:offset="0.0" />
+                <item android:color="#FFFFD166" android:offset="0.33" />
+                <item android:color="#FFFF5D8F" android:offset="0.66" />
+                <item android:color="#FF7B61FF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- White inner ring circle -->
+    <path
+        android:pathData="M42.5,55 A11,11 0 1,1 42.49,55 Z"
+        android:fillColor="#FFF8FAFC" />
+
+    <!-- Dark center dot -->
+    <path
+        android:pathData="M42.5,62.3 A3.7,3.7 0 1,1 42.49,62.3 Z"
+        android:fillColor="#FF2A0F1B" />
+
+    <!-- Right vertical glass brightness slider -->
+    <path
+        android:pathData="M74.5,27 A9.5,9.5 0 0,1 84,36.5 L84,72.5 A9.5,9.5 0 0,1 74.5,82 L74.5,82 A9.5,9.5 0 0,1 65,72.5 L65,36.5 A9.5,9.5 0 0,1 74.5,27 Z"
+        android:fillColor="#40FFFFFF"
+        android:strokeWidth="1"
+        android:strokeColor="#66FFFFFF" />
+
+    <!-- Slider white fill (lower ~60%) -->
+    <path
+        android:pathData="M65,50 L84,50 L84,72.5 A9.5,9.5 0 0,1 74.5,82 A9.5,9.5 0 0,1 65,72.5 Z"
+        android:fillColor="#FFF8FAFC" />
+
+    <!-- Sun icon inside slider bottom -->
+    <path
+        android:pathData="M74.5,70.2 A2.3,2.3 0 1,1 74.49,70.2 Z"
+        android:fillColor="#FF2A0F1B" />
+    <path
+        android:pathData="M74.5,67.5 L74.5,68.6 M74.5,76.4 L74.5,77.5 M69.5,72.5 L70.6,72.5 M78.4,72.5 L79.5,72.5 M71,69 L71.8,69.8 M77.2,75.2 L78,76 M78,69 L77.2,69.8 M71.8,75.2 L71,76"
+        android:strokeColor="#FF2A0F1B"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round" />
+
+</vector>

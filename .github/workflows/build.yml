@@ -45,6 +45,14 @@ jobs:
             fi
           fi
 
+      - name: Ensure drawable assets are present
+        run: |
+          mkdir -p app/src/main/res/drawable
+          if [ ! -f app/src/main/res/drawable/ic_colorcc_logo.png ] && [ -f assets/logo.png ]; then
+            cp assets/logo.png app/src/main/res/drawable/ic_colorcc_logo.png
+          fi
+          ls -la app/src/main/res/drawable
+
       - name: Build Debug APK
         run: |
           if [ -f gradlew ]; then
