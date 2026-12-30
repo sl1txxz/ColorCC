@@ -191,7 +191,7 @@ fun DiagnosticsScreen(
                     DiagInfoLine("Android", "${health.androidRelease} (API ${health.sdkInt})")
                     DiagInfoLine("QS host", health.qsStack)
                     DiagInfoLine("Live blur", if (health.blurCapable) "Supported (RenderEffect)" else "Frosted fallback active")
-                    DiagInfoLine("Split shade", if (state.look.splitShadeEnabled) "Left notif · Right ColorCC" else "Stock single shade")
+                    DiagInfoLine("Shade layout", if (state.look.splitShadeEnabled) "Right-edge QS pulldown (full width)" else "Stock single shade")
                 }
             }
 

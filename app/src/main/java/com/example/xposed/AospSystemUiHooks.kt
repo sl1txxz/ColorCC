@@ -2,7 +2,7 @@ package com.example.xposed
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -32,9 +32,9 @@ class AospSystemUiHooks(
     private var cachedSplitShadeEnabled: Boolean = true
     private var cachedBlurEnabled: Boolean = true
     private var cachedGlassNotifications: Boolean = true
-    private var cachedLiquidSwipe: Boolean = true
-    private var lastTouchDownNormalizedX: Float = 1f
+    private var lastTouchDownNormalizedX: Float = 0.5f
     private var activeQsStack: String = "Probing..."
+    private val pendingStatuses = mutableListOf<Triple<String, String, String>>()
 
     private val providerUri: Uri = "content://${ColorCCConfigProvider.DEFAULT_AUTHORITY}".toUri()
 
@@ -59,9 +59,9 @@ class AospSystemUiHooks(
         }
 
         reportStatus("SplitShadeStateController", if (splitShadeOk) "ACTIVE" else "FALLBACK",
-            if (splitShadeOk) "Split shade routing attached (left notif / right ColorCC)" else "Using ROM default split shade flag")
+            if (splitShadeOk) "Full-width shade on phones; tablet split only on >=720dp wide screens" else "Using ROM default split shade flag")
         reportStatus("NotificationPanelViewController", if (shadeViewOk) "ACTIVE" else "FALLBACK",
-            if (shadeViewOk) "Swipe-side tracking & liquid sheet motion attached" else "Shade controller method signature differed")
+            if (shadeViewOk) "Right-edge full-width quick pulldown attached" else "Shade controller method signature differed")
         reportStatus("ShadeHeaderController", if (headerOk) "ACTIVE" else "FALLBACK",
             if (headerOk) "Header glass tint hook attached" else "Optional header target skipped")
         reportStatus("QSFragmentCompose", if (composeQsOk) "ACTIVE" else "MISSING",
@@ -84,6 +84,7 @@ class AospSystemUiHooks(
                     if (app.packageName != SYSTEM_UI_PACKAGE) return
                     appContext = app.applicationContext
                     syncConfigFromProvider()
+                    flushPendingStatuses()
                     reportLog("INFO", "SystemUI", "Application attached; QS stack = $activeQsStack")
                 }
             })
@@ -104,9 +105,20 @@ class AospSystemUiHooks(
             runCatching {
                 XposedBridge.hookMethod(method, object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
-                        if (!cachedSplitShadeEnabled) return
-                        // Split shade enabled: left opens notifications, right opens ColorCC control centre
-                        param.result = true
+                        val resources = param.args.firstOrNull { it is Resources } as? Resources
+                            ?: appContext?.resources
+                        // Never force AOSP's 2-column tablet split shade onto narrow portrait phones.
+                        // On phones (<720dp wide), keep stock full-width layout so QS and notifications
+                        // never overlap or clip into cramped half-screen columns.
+                        if (!isWideSplitShadeSupported(resources)) {
+                            if (param.result == true) {
+                                param.result = false
+                            }
+                            return
+                        }
+                        if (cachedSplitShadeEnabled) {
+                            param.result = true
+                        }
                     }
                 })
                 hookedAny = true
@@ -116,55 +128,84 @@ class AospSystemUiHooks(
         return hookedAny
     }
 
+    private fun isWideSplitShadeSupported(resources: Resources?): Boolean {
+        val config = resources?.configuration ?: return false
+        return config.screenWidthDp >= 720 && config.smallestScreenWidthDp >= 600
+    }
+
     private fun hookShadeViewAndNotifications(cl: ClassLoader): Boolean {
         val candidates = listOf(
             "com.android.systemui.shade.NotificationPanelViewController",
             "com.android.systemui.shade.ShadeViewControllerImpl",
             "com.android.systemui.shade.QuickSettingsControllerImpl"
         )
-        val (_, clazz) = SafeReflect.findFirstClass(candidates, cl) ?: return false
-        val touchMethods = SafeReflect.findMethodsByName(clazz, "handleExternalTouch") +
-            SafeReflect.findMethodsByName(clazz, "onTouchEvent")
-
         var hookedAny = false
-        for (method in touchMethods) {
-            if (method.parameterTypes.none { it == MotionEvent::class.java }) continue
-            runCatching {
-                XposedBridge.hookMethod(method, object : XC_MethodHook() {
-                    override fun beforeHookedMethod(param: MethodHookParam) {
-                        val ev = param.args.firstOrNull { it is MotionEvent } as? MotionEvent ?: return
-                        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-                            val width = appContext?.resources?.displayMetrics?.widthPixels?.coerceAtLeast(1) ?: 1080
-                            lastTouchDownNormalizedX = (ev.rawX / width.toFloat()).coerceIn(0f, 1f)
-                        }
-                    }
-                })
-                hookedAny = true
-            }
-        }
 
-        // Apply subtle liquid-sheet translation & spring-ready alpha when swiping between panes
-        val expandMethods = SafeReflect.findMethodsByName(clazz, "setQsExpansion")
-        for (method in expandMethods) {
-            runCatching {
-                XposedBridge.hookMethod(method, object : XC_MethodHook() {
-                    override fun afterHookedMethod(param: MethodHookParam) {
-                        if (!cachedLiquidSwipe) return
-                        val expansion = (param.args.firstOrNull() as? Float) ?: return
-                        if (expansion in 0.01f..0.99f) {
-                            val view = SafeReflect.getFieldValue(param.thisObject, "mView") as? View
-                            if (view != null && cachedSplitShadeEnabled) {
-                                val targetScale = 1f - (1f - expansion) * 0.025f
-                                view.scaleX = targetScale
+        for (className in candidates) {
+            val clazz = SafeReflect.findClassOrNull(className, cl) ?: continue
+            var classHooked = false
+
+            val touchMethods = SafeReflect.findMethodsByName(clazz, "handleExternalTouch") +
+                SafeReflect.findMethodsByName(clazz, "onTouchEvent")
+            for (method in touchMethods) {
+                if (method.parameterTypes.none { it == MotionEvent::class.java }) continue
+                runCatching {
+                    XposedBridge.hookMethod(method, object : XC_MethodHook() {
+                        override fun beforeHookedMethod(param: MethodHookParam) {
+                            val ev = param.args.firstOrNull { it is MotionEvent } as? MotionEvent ?: return
+                            if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                                val width = appContext?.resources?.displayMetrics?.widthPixels?.coerceAtLeast(1) ?: 1080
+                                lastTouchDownNormalizedX = (ev.rawX / width.toFloat()).coerceIn(0f, 1f)
                             }
                         }
-                    }
-                })
+                    })
+                    classHooked = true
+                }
+            }
+
+            // On phones, route top-right edge pull-down directly to full-width Quick Settings
+            // while keeping top-left/center pull-down on full-width Notifications.
+            val interceptMethods = SafeReflect.findMethodsByName(clazz, "shouldQuickSettingsIntercept")
+            for (method in interceptMethods) {
+                if (method.returnType != Boolean::class.javaPrimitiveType) continue
+                val params = method.parameterTypes
+                if (params.size < 3 ||
+                    params[0] != Float::class.javaPrimitiveType ||
+                    params[1] != Float::class.javaPrimitiveType ||
+                    params[2] != Float::class.javaPrimitiveType
+                ) continue
+                runCatching {
+                    XposedBridge.hookMethod(method, object : XC_MethodHook() {
+                        override fun afterHookedMethod(param: MethodHookParam) {
+                            if (!cachedSplitShadeEnabled) return
+                            val resources = appContext?.resources ?: return
+                            if (isWideSplitShadeSupported(resources)) return
+                            if (param.result == true) return
+
+                            val expandedFraction = SafeReflect.getFieldValue(param.thisObject, "mExpandedFraction") as? Float
+                            if (expandedFraction != null && expandedFraction > 0.15f) return
+
+                            val x = param.args[0] as? Float ?: return
+                            val y = param.args[1] as? Float ?: return
+                            val yDiff = param.args[2] as? Float ?: return
+                            val dm = resources.displayMetrics
+                            val topBandPx = 96f * dm.density
+                            val widthPx = dm.widthPixels.coerceAtLeast(1).toFloat()
+
+                            if (y <= topBandPx && yDiff > 0f && x >= widthPx * 0.62f && lastTouchDownNormalizedX >= 0.62f) {
+                                param.result = true
+                            }
+                        }
+                    })
+                    classHooked = true
+                }
+            }
+
+            if (classHooked) {
                 hookedAny = true
+                logInfo("Hooked shade controller (${clazz.name})")
             }
         }
-
-        if (hookedAny) logInfo("Hooked shade controller (${clazz.name})")
         return hookedAny
     }
 
@@ -281,7 +322,6 @@ class AospSystemUiHooks(
             val look = root.optJSONObject("look") ?: return
             cachedSplitShadeEnabled = look.optBoolean("splitShadeEnabled", true)
             cachedGlassNotifications = look.optBoolean("glassNotifications", true)
-            cachedLiquidSwipe = look.optBoolean("liquidSheetSwipe", true)
             cachedBlurEnabled = look.optString("glassStyle", "LIQUID") != "NONE"
             logInfo("Synced config via ContentProvider IPC (splitShade=$cachedSplitShadeEnabled)")
         }.onFailure { err ->
@@ -290,7 +330,24 @@ class AospSystemUiHooks(
     }
 
     private fun reportStatus(target: String, state: String, detail: String) {
+        val ctx = appContext
+        if (ctx == null) {
+            pendingStatuses.add(Triple(target, state, detail))
+            return
+        }
+        sendStatus(ctx, target, state, detail)
+    }
+
+    private fun flushPendingStatuses() {
         val ctx = appContext ?: return
+        val snapshot = pendingStatuses.toList()
+        pendingStatuses.clear()
+        for ((target, state, detail) in snapshot) {
+            sendStatus(ctx, target, state, detail)
+        }
+    }
+
+    private fun sendStatus(ctx: Context, target: String, state: String, detail: String) {
         runCatching {
             val extras = Bundle().apply {
                 putString("target", target)

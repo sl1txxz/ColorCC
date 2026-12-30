@@ -808,7 +808,7 @@ private fun EditorLookTab(
             EditorSwitchRow("Monet dynamic colours (Android 12+)", look.useMonetColors) {
                 viewModel.updateDraftLook { it.copy(useMonetColors = !it.useMonetColors) }
             }
-            EditorSwitchRow("Split shade (left notif / right controls)", look.splitShadeEnabled) {
+            EditorSwitchRow("Quick pulldown (right edge QS, split on tablets)", look.splitShadeEnabled) {
                 viewModel.updateDraftLook { it.copy(splitShadeEnabled = !it.splitShadeEnabled) }
             }
             EditorSwitchRow("Glass for notifications & buttons", look.glassNotifications) {
