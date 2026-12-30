@@ -48,17 +48,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import com.example.R
 import com.example.data.LookSettings
 import com.example.data.MediaTrack
 import com.example.data.SoundMode
@@ -257,8 +252,6 @@ fun MediaControlCard(
     val isDark = isSystemInDarkTheme()
     val primaryText = contentColorForGlass(look, isDark)
     val secondaryText = secondaryContentColorForGlass(look, isDark)
-    val isInspection = LocalInspectionMode.current
-    val artRes = if (track.artKey == "ocean") R.drawable.img_album_ocean else R.drawable.img_album_night
 
     GlassSurface(
         look = look,
@@ -296,13 +289,8 @@ fun MediaControlCard(
                     contentAlignment = Alignment.Center
                 ) {
                     if (isPlaying) {
-                        val preview = if (isInspection) painterResource(artRes) else null
-                        AsyncImage(
-                            model = artRes,
-                            contentDescription = track.title,
-                            placeholder = preview,
-                            error = preview,
-                            contentScale = ContentScale.Crop,
+                        ProceduralAlbumArt(
+                            artKey = track.artKey,
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {

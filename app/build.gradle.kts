@@ -67,7 +67,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.coil.compose)
+    // implementation(libs.coil.compose) // Unused after replacing JPG drawables with procedural Canvas art
     compileOnly(libs.xposed.api)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

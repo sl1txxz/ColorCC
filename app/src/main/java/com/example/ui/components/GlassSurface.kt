@@ -19,13 +19,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import com.example.R
 import com.example.data.GlassStyle
 import com.example.data.LookSettings
 import com.example.data.NoneColorMode
@@ -42,10 +37,9 @@ fun GlassBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val blurDp: Dp = (6f + blurStrength.coerceIn(0f, 1f) * 30f).dp
-    val isInspection = LocalInspectionMode.current
     val view = androidx.compose.ui.platform.LocalView.current
     val canUseRenderEffect = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
-        (isInspection || view.isHardwareAccelerated)
+        (androidx.compose.ui.platform.LocalInspectionMode.current || view.isHardwareAccelerated)
     val blurModifier = if (canUseRenderEffect) {
         Modifier.blur(blurDp, edgeTreatment = BlurredEdgeTreatment.Rectangle)
     } else {
@@ -55,26 +49,14 @@ fun GlassBackdrop(
     Box(modifier = modifier.fillMaxSize()) {
         when (wallpaper) {
             WallpaperPreset.EMBER -> {
-                val previewPainter = if (isInspection) painterResource(R.drawable.img_wallpaper_ember) else null
-                AsyncImage(
-                    model = R.drawable.img_wallpaper_ember,
-                    contentDescription = null,
-                    placeholder = previewPainter,
-                    error = previewPainter,
-                    contentScale = ContentScale.Crop,
+                EmberWallpaperCanvas(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(blurModifier)
                 )
             }
             WallpaperPreset.AURORA -> {
-                val previewPainter = if (isInspection) painterResource(R.drawable.img_wallpaper_aurora) else null
-                AsyncImage(
-                    model = R.drawable.img_wallpaper_aurora,
-                    contentDescription = null,
-                    placeholder = previewPainter,
-                    error = previewPainter,
-                    contentScale = ContentScale.Crop,
+                AuroraWallpaperCanvas(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(blurModifier)

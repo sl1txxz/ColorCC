@@ -42,20 +42,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.example.R
 import com.example.data.OverlaySheet
 import com.example.data.RepeatMode
 import com.example.ui.components.GlassSurface
+import com.example.ui.components.ProceduralAlbumArt
 import com.example.ui.components.TiltState
 import com.example.viewmodel.ColorCCUiState
 import com.example.viewmodel.ColorCCViewModel
@@ -69,8 +66,6 @@ fun FullMediaPlayerOverlay(
 ) {
     val track = state.currentTrack
     val accent = Color(track.accentHex)
-    val artRes = if (track.artKey == "ocean") R.drawable.img_album_ocean else R.drawable.img_album_night
-    val isInspection = LocalInspectionMode.current
 
     val progress = if (track.durationSec > 0) {
         (state.playbackPositionSec.toFloat() / track.durationSec.toFloat()).coerceIn(0f, 1f)
@@ -107,13 +102,8 @@ fun FullMediaPlayerOverlay(
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 // Background artwork fading smoothly into frosted glass body
-                val preview = if (isInspection) painterResource(artRes) else null
-                AsyncImage(
-                    model = artRes,
-                    contentDescription = track.title,
-                    placeholder = preview,
-                    error = preview,
-                    contentScale = ContentScale.Crop,
+                ProceduralAlbumArt(
+                    artKey = track.artKey,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(340.dp)
